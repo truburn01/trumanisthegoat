@@ -1,0 +1,389 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CineVS — This or That Movies</title>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=DM+Sans:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --gold: #f5c842;
+    --dark: #0a0a0f;
+    --panel: #111118;
+    --text: #f0ece0;
+    --muted: #888;
+  }
+
+  body {
+    background: var(--dark);
+    color: var(--text);
+    font-family: 'DM Sans', sans-serif;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  header {
+    text-align: center;
+    padding: 2.5rem 1rem 1rem;
+  }
+
+  header h1 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(3rem, 8vw, 6rem);
+    letter-spacing: 4px;
+    color: var(--gold);
+    line-height: 1;
+  }
+
+  header p {
+    color: var(--muted);
+    font-size: 0.9rem;
+    margin-top: 0.4rem;
+    letter-spacing: 2px;
+    text-transform: uppercase;
+  }
+
+  #score-bar {
+    display: flex;
+    gap: 2rem;
+    margin: 1rem auto 0;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 2px;
+    color: var(--muted);
+  }
+
+  #score-bar span { color: var(--gold); }
+
+  #arena {
+    display: flex;
+    align-items: stretch;
+    justify-content: center;
+    gap: 0;
+    width: 100%;
+    max-width: 900px;
+    margin: 2rem auto;
+    padding: 0 1rem;
+    position: relative;
+  }
+
+  .vs-badge {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    transform: translate(-50%, -50%);
+    background: var(--dark);
+    border: 2px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.6rem;
+    letter-spacing: 3px;
+    width: 54px;
+    height: 54px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    pointer-events: none;
+  }
+
+  .card {
+    flex: 1;
+    cursor: pointer;
+    position: relative;
+    overflow: hidden;
+    border-radius: 4px;
+    min-height: 420px;
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    outline: none;
+  }
+
+  .card:first-child { border-radius: 12px 4px 4px 12px; }
+  .card:last-child  { border-radius: 4px 12px 12px 4px; }
+
+  .card:hover { transform: scale(1.025); box-shadow: 0 0 40px rgba(245,200,66,0.25); }
+  .card:active { transform: scale(0.98); }
+
+  .card img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    display: block;
+    pointer-events: none;
+    filter: brightness(0.75);
+    transition: filter 0.2s;
+  }
+
+  .card:hover img { filter: brightness(0.9); }
+
+  .card-info {
+    position: absolute;
+    bottom: 0; left: 0; right: 0;
+    padding: 1.5rem 1.2rem 1.2rem;
+    background: linear-gradient(transparent, rgba(0,0,0,0.92) 60%);
+  }
+
+  .card-title {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: clamp(1.4rem, 3vw, 2rem);
+    letter-spacing: 2px;
+    line-height: 1.1;
+    color: #fff;
+  }
+
+  .card-meta {
+    font-size: 0.78rem;
+    color: var(--gold);
+    margin-top: 4px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+  }
+
+  .card-pick {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%) scale(0);
+    background: var(--gold);
+    color: #000;
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.4rem;
+    letter-spacing: 3px;
+    padding: 0.6rem 1.4rem;
+    border-radius: 4px;
+    pointer-events: none;
+    transition: transform 0.2s cubic-bezier(0.34, 1.56, 0.64, 1);
+  }
+
+  .card.chosen .card-pick { transform: translate(-50%, -50%) scale(1); }
+  .card.chosen img { filter: brightness(0.4); }
+
+  #result-banner {
+    display: none;
+    text-align: center;
+    padding: 1rem;
+    margin-bottom: 1rem;
+    animation: slideDown 0.4s ease;
+  }
+
+  @keyframes slideDown {
+    from { opacity: 0; transform: translateY(-12px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+
+  #result-banner p {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.5rem;
+    letter-spacing: 3px;
+    color: var(--gold);
+  }
+
+  #result-banner small {
+    display: block;
+    font-size: 0.78rem;
+    color: var(--muted);
+    margin-top: 2px;
+    letter-spacing: 1px;
+  }
+
+  #next-btn {
+    display: none;
+    margin: 0 auto 2rem;
+    background: transparent;
+    border: 1.5px solid var(--gold);
+    color: var(--gold);
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.2rem;
+    letter-spacing: 3px;
+    padding: 0.7rem 2.5rem;
+    border-radius: 4px;
+    cursor: pointer;
+    transition: background 0.15s, color 0.15s;
+  }
+
+  #next-btn:hover { background: var(--gold); color: #000; }
+
+  #history {
+    width: 100%;
+    max-width: 900px;
+    padding: 0 1rem 3rem;
+  }
+
+  #history h3 {
+    font-family: 'Bebas Neue', sans-serif;
+    font-size: 1.3rem;
+    letter-spacing: 3px;
+    color: var(--muted);
+    margin-bottom: 0.8rem;
+    text-align: center;
+  }
+
+  #history-list {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    justify-content: center;
+  }
+
+  .history-tag {
+    background: var(--panel);
+    border: 1px solid #2a2a35;
+    border-radius: 4px;
+    padding: 0.3rem 0.8rem;
+    font-size: 0.78rem;
+    color: var(--text);
+    letter-spacing: 1px;
+  }
+
+  .history-tag .winner { color: var(--gold); font-weight: 500; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>CineVS</h1>
+  <p>Pick your favorite — this or that</p>
+  <div id="score-bar">
+    ROUND <span id="round-num">1</span> &nbsp;|&nbsp; PICKS <span id="picks-num">0</span>
+  </div>
+</header>
+
+<div id="arena">
+  <div class="card" id="card-a" tabindex="0" onclick="pick('a')">
+    <img id="img-a" src="" alt="">
+    <div class="card-info">
+      <div class="card-title" id="title-a"></div>
+      <div class="card-meta" id="meta-a"></div>
+    </div>
+    <div class="card-pick">I'D WATCH THIS</div>
+  </div>
+
+  <div class="vs-badge">VS</div>
+
+  <div class="card" id="card-b" tabindex="0" onclick="pick('b')">
+    <img id="img-b" src="" alt="">
+    <div class="card-info">
+      <div class="card-title" id="title-b"></div>
+      <div class="card-meta" id="meta-b"></div>
+    </div>
+    <div class="card-pick">I'D WATCH THIS</div>
+  </div>
+</div>
+
+<div id="result-banner">
+  <p id="result-text"></p>
+  <small id="result-sub"></small>
+</div>
+
+<button id="next-btn" onclick="nextRound()">NEXT MATCH →</button>
+
+<div id="history">
+  <h3 id="history-label" style="display:none">Your Picks</h3>
+  <div id="history-list"></div>
+</div>
+
+<script>
+const MOVIES = [
+  { title:"The Dark Knight",    year:"2008", genre:"Action / Thriller",   img:"https://image.tmdb.org/t/p/w500/qJ2tW6WMUDux911r6m7haRef0WH.jpg" },
+  { title:"Inception",          year:"2010", genre:"Sci-Fi / Thriller",    img:"https://image.tmdb.org/t/p/w500/oYuLEt3zVCKq57qu2F8dT7NIa6f.jpg" },
+  { title:"Interstellar",       year:"2014", genre:"Sci-Fi / Drama",       img:"https://image.tmdb.org/t/p/w500/gEU2QniE6E77NI6lCU6MxlNBvIx.jpg" },
+  { title:"The Godfather",      year:"1972", genre:"Crime / Drama",        img:"https://image.tmdb.org/t/p/w500/3bhkrj58Vtu7enYsLegHnDmni2.jpg" },
+  { title:"Pulp Fiction",       year:"1994", genre:"Crime / Drama",        img:"https://image.tmdb.org/t/p/w500/fIE3lAGcZDV1G6XM5KmuWnNsPp1.jpg" },
+  { title:"Parasite",           year:"2019", genre:"Thriller / Drama",     img:"https://image.tmdb.org/t/p/w500/7IiTTgloJzvGI1TAYymCfbfl3vT.jpg" },
+  { title:"Get Out",            year:"2017", genre:"Horror / Thriller",    img:"https://image.tmdb.org/t/p/w500/tFXcEccSQMf3lfhfXKSU9iRBpa3.jpg" },
+  { title:"Mad Max: Fury Road", year:"2015", genre:"Action / Sci-Fi",      img:"https://image.tmdb.org/t/p/w500/hA2ple9q4qnwxp3hKVNhroipsir.jpg" },
+  { title:"La La Land",         year:"2016", genre:"Romance / Musical",    img:"https://image.tmdb.org/t/p/w500/uDO8zWDhfWwoFdKS4fzkUJt0Rf0.jpg" },
+  { title:"Knives Out",         year:"2019", genre:"Mystery / Comedy",     img:"https://image.tmdb.org/t/p/w500/pThyQovXQrws2hmsbpkyz1NjyYL.jpg" },
+  { title:"Everything Everywhere All at Once", year:"2022", genre:"Sci-Fi / Comedy", img:"https://image.tmdb.org/t/p/w500/w3LxiVYdWWRvEVdn5RYq6jIqkb1.jpg" },
+  { title:"Dune",               year:"2021", genre:"Sci-Fi / Epic",        img:"https://image.tmdb.org/t/p/w500/d5NXSklXo0qyIYkgV94XAgMIckC.jpg" },
+  { title:"The Grand Budapest Hotel", year:"2014", genre:"Comedy / Drama", img:"https://image.tmdb.org/t/p/w500/eWdyYQreja6JGCzqHWXpWHDrrPo.jpg" },
+  { title:"Whiplash",           year:"2014", genre:"Drama / Music",        img:"https://image.tmdb.org/t/p/w500/7fn624j5lj3xTme2SgiLCeuedmO.jpg" },
+  { title:"Hereditary",         year:"2018", genre:"Horror",               img:"https://image.tmdb.org/t/p/w500/rUPlZTBMHBGWoVyEkFLhFAmAr7a.jpg" },
+  { title:"Oppenheimer",        year:"2023", genre:"Historical / Drama",   img:"https://image.tmdb.org/t/p/w500/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg" },
+  { title:"Spider-Man: Into the Spider-Verse", year:"2018", genre:"Animation / Action", img:"https://image.tmdb.org/t/p/w500/iiZZdoQBEYBv6id8su7ImL0oCbD.jpg" },
+  { title:"Midsommar",          year:"2019", genre:"Folk Horror",          img:"https://image.tmdb.org/t/p/w500/7LEI8ulZzO5gy9Ww2NVCrKmHeDZ.jpg" },
+];
+
+let deck = [], round = 0, picks = 0, chosen = null;
+
+function shuffle(arr) {
+  for (let i = arr.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [arr[i], arr[j]] = [arr[j], arr[i]];
+  }
+  return arr;
+}
+
+function loadRound() {
+  if (deck.length < 2) deck = shuffle([...MOVIES]);
+  const a = deck.pop(), b = deck.pop();
+  chosen = null;
+
+  document.getElementById('card-a').classList.remove('chosen');
+  document.getElementById('card-b').classList.remove('chosen');
+  document.getElementById('result-banner').style.display = 'none';
+  document.getElementById('next-btn').style.display = 'none';
+
+  document.getElementById('img-a').src = a.img;
+  document.getElementById('img-a').alt = a.title;
+  document.getElementById('title-a').textContent = a.title;
+  document.getElementById('meta-a').textContent = a.year + ' · ' + a.genre;
+
+  document.getElementById('img-b').src = b.img;
+  document.getElementById('img-b').alt = b.title;
+  document.getElementById('title-b').textContent = b.title;
+  document.getElementById('meta-b').textContent = b.year + ' · ' + b.genre;
+
+  document.getElementById('round-num').textContent = round + 1;
+}
+
+function pick(side) {
+  if (chosen) return;
+  chosen = side;
+  picks++;
+
+  const pickedCard = document.getElementById('card-' + side);
+  const otherCard  = document.getElementById('card-' + (side === 'a' ? 'b' : 'a'));
+  pickedCard.classList.add('chosen');
+
+  const winner = document.getElementById('title-' + side).textContent;
+  const loser  = document.getElementById('title-' + (side === 'a' ? 'b' : 'a')).textContent;
+
+  document.getElementById('result-text').textContent = winner + ' WINS';
+  document.getElementById('result-sub').textContent = 'You picked this over ' + loser;
+  document.getElementById('result-banner').style.display = 'block';
+  document.getElementById('next-btn').style.display = 'block';
+  document.getElementById('picks-num').textContent = picks;
+
+  addHistory(winner, loser);
+}
+
+function nextRound() {
+  round++;
+  loadRound();
+}
+
+function addHistory(winner, loser) {
+  document.getElementById('history-label').style.display = 'block';
+  const tag = document.createElement('div');
+  tag.className = 'history-tag';
+  tag.innerHTML = '<span class="winner">' + winner + '</span> over ' + loser;
+  document.getElementById('history-list').prepend(tag);
+}
+
+document.addEventListener('keydown', e => {
+  if (e.key === 'ArrowLeft')  pick('a');
+  if (e.key === 'ArrowRight') pick('b');
+  if (e.key === 'Enter' && chosen) nextRound();
+});
+
+loadRound();
+</script>
+</body>
+</html>
